@@ -517,7 +517,7 @@ Screens.profile = () => {
     <div class="row" style="gap:8px;margin-top:10px"><button class="btn small" onclick="exportBackup()">Export Backup</button>
     <label class="btn tonal small" style="cursor:pointer">Import Backup<input type="file" accept=".csv,text/csv,text/comma-separated-values,text/plain" style="display:none" onchange="importBackup(this)"></label></div></div>
   <div class="card"><div class="t3">Language</div><div class="seg" style="margin:0"><button class="${isDE()?'':'on'}" onclick="setLang('en')">English</button><button class="${isDE()?'on':''}" onclick="setLang('de')">Deutsch</button></div></div>
-  <div class="cap sec" style="text-align:center;margin:4px 0 24px">Version 03.12.2026 19:40</div>
+  <div class="cap sec" style="text-align:center;margin:4px 0 24px">Version 03.12.2026 19:45</div>
   </div>`;
 };
 function miniWeightChart(list){ const pts=[...list].reverse(); if(pts.length<2) return ''; const W=330,H=90; const vs=pts.map(p=>p.kg); let lo=Math.min(...vs)-.3, hi=Math.max(...vs)+.3; const d0=pts[0].date, d1=pts[pts.length-1].date;
@@ -630,11 +630,17 @@ Screens.exerciseEditor = st => {
   <div class="sechead">What to log</div><div class="list">${tg('weight','Weight (kg)')}${tg('reps','Reps')}${tg('duration','Time')}${d.tracking.duration?`<div class="item"><div class="seg" style="margin:0;flex:1">${[['stopwatch','Stopwatch'],['fixed','Fixed time']].map(([k,l])=>`<button class="${timeMode(d)===k?'on':''}" onclick="topSheet().draft.tracking.timeMode='${k}';render()">${l}</button>`).join('')}</div></div>`:''}${tg('distance','Distance (km)')}</div>
   ${d.tracking.duration?`<div class="cap sec" style="margin:-14px 14px 20px">Stopwatch: start it when the set begins and stop it when you're done (e.g. a plank). Fixed time: type in how long it took (e.g. a 30-minute bike ride).</div>`:''}
   <div class="cap sec" style="margin:-14px 14px 20px">Any exercise can track weight — e.g. a weighted Cossack squat or a loaded Jefferson curl.</div>
+  <div class="sechead">Video</div><div class="list">${(()=>{ const v=st.removed?null:(st.url||VIDS[d.id]); return `${v?`<div class="item"><video src="${v}" controls muted playsinline style="width:100%;height:200px;object-fit:contain"></video></div>`:''}<label class="item" style="color:var(--brand);cursor:pointer">${v?'Replace video':'Add video'}<input type="file" accept="video/*" style="display:none" onchange="draftVideo(this)"></label>${v?`<div class="item" style="color:var(--red);cursor:pointer" onclick="draftRemoveVideo()">Remove video</div>`:''}`; })()}</div>
   <div class="sechead">Description</div><div class="list"><div class="item"><textarea rows="3" placeholder="How to do it" oninput="topSheet().draft.cue=this.value" style="flex:1;border:0;background:none;color:var(--brand);font:inherit;font-size:16px;resize:vertical;outline:none">${esc(d.cue)}</textarea></div></div>
   ${d.id?`<div class="list"><div class="item" style="color:var(--red);justify-content:center;cursor:pointer" onclick="dialog('Delete this exercise?',[['Delete',()=>{const id=topSheet().draft.id;S.exercises=S.exercises.filter(x=>x.id!==id);S.routines.forEach(r=>r.ids=r.ids.filter(i=>i!==id));UI.sheets.pop();UI.stacks.exercises=[];save();render();},true]])">Delete Exercise</div></div>`:''}</div>`;
 };
+function draftVideo(input){ const f=input.files&&input.files[0]; if(!f) return; const st=topSheet(); if(st.url) URL.revokeObjectURL(st.url); st.file=f; st.url=URL.createObjectURL(f); st.removed=false; render(); }
+function draftRemoveVideo(){ const st=topSheet(); if(st.url) URL.revokeObjectURL(st.url); st.file=st.url=null; st.removed=true; render(); }
+function applyDraftVideo(st,id){ if(!st.file&&!st.removed) return; if(VIDS[id]) URL.revokeObjectURL(VIDS[id]);
+  if(st.file){ VIDS[id]=st.url; MEDIA.put('v:'+id,st.file); } else { delete VIDS[id]; MEDIA.del('v:'+id); } }
 function saveExercise(){ const st=topSheet(), d=st.draft; if(!d.name.trim()){toast('Give the exercise a name');return;} if(!Object.values(d.tracking).some(Boolean)){toast('Pick at least one thing to log');return;}
   if(d.id){ S.exercises[S.exercises.findIndex(x=>x.id===d.id)]=d; } else { d.id=uid(); S.exercises.push(d); }
+  applyDraftVideo(st,d.id);
   UI.sheets.pop(); if(st.pick&&topSheet()?.screen==='picker') topSheet().sel.push(d.id); save(); render(); }
 
 // ---------- active workout ----------
