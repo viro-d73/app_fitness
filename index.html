@@ -160,7 +160,7 @@ const DE={"ui": {"Workout": "Training", "Exercises": "Übungen", "Profile": "Pro
 // ---------- language ----------
 const isDE=()=>{ try{ return S.profile.lang==='de'; }catch(e){ return false; } };
 const LOC=()=>isDE()?'de-CH':'en-GB';
-const DE_EXTRA={'Exercise Videos':'Übungsvideos','How to do it':'So wird es gemacht','Remove this video?':'Dieses Video entfernen?','Edit duration':'Dauer bearbeiten','✎ Edit duration':'✎ Dauer bearbeiten','Hours':'Stunden','Minutes':'Minuten','Seconds':'Sekunden','Enter a duration':'Gib eine Dauer ein','The time for this set.':'Die Zeit für diesen Satz.','The workout timer carries on from this value.':'Der Trainingstimer läuft ab diesem Wert weiter.','The total duration of this workout.':'Die Gesamtdauer dieses Trainings.',"Save everything you've logged as a CSV file, e.g. to Files or iCloud Drive, and restore it later. Videos aren't included.":'Speichere alles Erfasste als CSV-Datei, z. B. in Dateien oder iCloud Drive, und stelle es später wieder her. Videos sind nicht enthalten.','Video added':'Video hinzugefügt','‹ Back':'‹ Zurück','‹ Close':'‹ Schliessen','‹ Workout':'‹ Training','‹ Profile':'‹ Profil','‹ History':'‹ Verlauf','Finish workout? Empty sets are discarded.':'Training beenden? Leere Sätze werden verworfen.',
+const DE_EXTRA={'Save to Routine':'In Routine speichern','Added to routine':'Zur Routine hinzugefügt','RPM':'U/min','Watt':'Watt','Exercise Videos':'Übungsvideos','How to do it':'So wird es gemacht','Remove this video?':'Dieses Video entfernen?','Edit duration':'Dauer bearbeiten','✎ Edit duration':'✎ Dauer bearbeiten','Hours':'Stunden','Minutes':'Minuten','Seconds':'Sekunden','Enter a duration':'Gib eine Dauer ein','The time for this set.':'Die Zeit für diesen Satz.','The workout timer carries on from this value.':'Der Trainingstimer läuft ab diesem Wert weiter.','The total duration of this workout.':'Die Gesamtdauer dieses Trainings.',"Save everything you've logged as a CSV file, e.g. to Files or iCloud Drive, and restore it later. Videos aren't included.":'Speichere alles Erfasste als CSV-Datei, z. B. in Dateien oder iCloud Drive, und stelle es später wieder her. Videos sind nicht enthalten.','Video added':'Video hinzugefügt','‹ Back':'‹ Zurück','‹ Close':'‹ Schliessen','‹ Workout':'‹ Training','‹ Profile':'‹ Profil','‹ History':'‹ Verlauf','Finish workout? Empty sets are discarded.':'Training beenden? Leere Sätze werden verworfen.',
   'Cancel this workout? Nothing from this session will be saved.':'Dieses Training abbrechen? Von dieser Einheit wird nichts gespeichert.',
   'Video added (this preview keeps it until you reload)':'Video hinzugefügt (bleibt in dieser Vorschau bis zum Neuladen)',
   'In the app this picks your own clip from Photos':'In der App wählst du hier ein Video aus Fotos','Give the routine a name':'Gib der Routine einen Namen',
@@ -177,6 +177,7 @@ function T(str){
   return t.replace(/\b(\d+) reps\b/g,'$1 Wdh.');
 }
 const DE_PATTERNS=[
+  [/^Also save the new exercises to the routine "(.+)"\? Cancel keeps them only in this workout\.$/, m=>`Die neuen Übungen auch in der Routine „${m[1]}“ speichern? „Abbrechen“ behält sie nur in diesem Training.`],
   [/^Last backup: (.+)$/, m=>`Letztes Backup: ${m[1]}`],
   [/^Replace all your data with this backup \((\d+) workouts\)\?$/, m=>`Alle Daten durch dieses Backup ersetzen (${m[1]} Trainings)?`],
   [/^(\d+) workouts? logged$/, m=>m[1]==='1'?'1 Training erfasst':`${m[1]} Trainings erfasst`],
@@ -232,7 +233,7 @@ const Fmt = {
   month: d => new Date(d).toLocaleDateString(LOC(),{month:'long',year:'numeric'}),
   count: n => n<10 ? n.toFixed(1) : Fmt.grouped(Math.round(n),0),
   set(s,t){ const p=[]; if(t.weight&&s.weight!=null) p.push(t.reps&&s.reps!=null?`${Fmt.num(s.weight)} kg × ${s.reps}`:`${Fmt.num(s.weight)} kg`); else if(t.reps&&s.reps!=null) p.push(`${s.reps} reps`);
-    if(t.duration&&s.seconds!=null) p.push(Fmt.clock(s.seconds)); if(t.distance&&s.km!=null) p.push(`${Fmt.num(s.km)} km`); return p.length?p.join(' · '):'—'; },
+    if(t.duration&&s.seconds!=null) p.push(Fmt.clock(s.seconds)); if(t.distance&&s.km!=null) p.push(`${Fmt.num(s.km)} km`); if(s.rpm!=null) p.push(`${s.rpm} rpm`); if(s.watt!=null) p.push(`${s.watt} W`); if(s.kcal!=null) p.push(`${s.kcal} kcal`); if(s.kmh!=null) p.push(`${Fmt.num(s.kmh)} km/h`); return p.length?p.join(' · '):'—'; },
   parseDur(text,minutes){ const t=text.trim().replace(',','.'); if(!t) return null; if(!t.includes(':')){const v=parseFloat(t); return isNaN(v)?null:(minutes?v*60:v);} return t.split(':').reduce((a,b)=>a*60+(parseFloat(b)||0),0); }
 };
 
@@ -334,7 +335,7 @@ function buildCSV(){
   for(const r of S.routines) rows.push(['routine',r.id,'',r.name,'','','','','','','','',JSON.stringify(r)]);
   for(const w of S.weights) rows.push(['weight',w.id,iso(w.date),'','','',w.kg,'','','','','','']);
   for(const s of S.sessions) s.entries.forEach((e,ei)=>e.sets.forEach((x,si)=>rows.push(['set',s.id,iso(s.start),s.name,e.name,si+1,
-    x.weight??'',x.reps??'',x.seconds??'',x.km??'',x.rest??'',si===0?e.notes||'':'',JSON.stringify({end:s.end,routineId:s.routineId,exId:e.exId,entry:ei,done:!!x.done})])));
+    x.weight??'',x.reps??'',x.seconds??'',x.km??'',x.rest??'',si===0?e.notes||'':'',JSON.stringify({end:s.end,routineId:s.routineId,exId:e.exId,entry:ei,done:!!x.done,rpm:x.rpm,watt:x.watt,kcal:x.kcal,kmh:x.kmh})])));
   return '\ufeff'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n')+'\r\n';
 }
 function parseCSV(text){
@@ -373,7 +374,7 @@ function importBackup(input){
           const s=data.sessions[id]||(data.sessions[id]={id,name:g('workout'),start:Date.parse(g('date')),end:meta.end||Date.parse(g('date')),routineId:meta.routineId||null,entries:[]});
           const ei=meta.entry??s.entries.length; const e=s.entries[ei]||(s.entries[ei]={id:uid(),exId:meta.exId,name:g('exercise'),notes:'',sets:[]});
           if(g('notes')) e.notes=g('notes');
-          e.sets.push({id:uid(),weight:num(g('weight_kg')),reps:num(g('reps')),seconds:num(g('time_s')),km:num(g('distance_km')),rest:num(g('rest_s')),done:meta.done!==false}); }
+          e.sets.push({id:uid(),weight:num(g('weight_kg')),reps:num(g('reps')),seconds:num(g('time_s')),km:num(g('distance_km')),rest:num(g('rest_s')),done:meta.done!==false,rpm:meta.rpm??null,watt:meta.watt??null,kcal:meta.kcal??null,kmh:meta.kmh??null}); }
       }catch(e){}
     }
     const sessions=Object.values(data.sessions).map(s=>({...s,entries:s.entries.filter(Boolean)})).sort((a,b)=>b.start-a.start);
@@ -517,7 +518,7 @@ Screens.profile = () => {
     <div class="row" style="gap:8px;margin-top:10px"><button class="btn small" onclick="exportBackup()">Export Backup</button>
     <label class="btn tonal small" style="cursor:pointer">Import Backup<input type="file" accept=".csv,text/csv,text/comma-separated-values,text/plain" style="display:none" onchange="importBackup(this)"></label></div></div>
   <div class="card"><div class="t3">Language</div><div class="seg" style="margin:0"><button class="${isDE()?'':'on'}" onclick="setLang('en')">English</button><button class="${isDE()?'on':''}" onclick="setLang('de')">Deutsch</button></div></div>
-  <div class="cap sec" style="text-align:center;margin:4px 0 24px">Version 03.12.2026 19:45</div>
+  <div class="cap sec" style="text-align:center;margin:4px 0 24px">Version 07.12.2026 14:20</div>
   </div>`;
 };
 function miniWeightChart(list){ const pts=[...list].reverse(); if(pts.length<2) return ''; const W=330,H=90; const vs=pts.map(p=>p.kg); let lo=Math.min(...vs)-.3, hi=Math.max(...vs)+.3; const d0=pts[0].date, d1=pts[pts.length-1].date;
@@ -614,7 +615,9 @@ function setPickCat(c){ topSheet().cat=c; render(); }
 function togglePick(id){ const s=topSheet().sel; const i=s.indexOf(id); i<0?s.push(id):s.splice(i,1); render(); }
 function renderPicker(){ const el=document.createElement('div'); el.innerHTML=Screens.picker(topSheet()); $('#pickList').innerHTML=el.querySelector('#pickList').innerHTML; }
 function pickDone(){ const st=topSheet(); if(!st.sel.length) return; UI.sheets.pop();
-  if(st.target==='routine') topSheet().draft.ids.push(...st.sel); else { S.active.entries.push(...st.sel.map(makeEntry)); save(); } render(); }
+  if(st.target==='routine') topSheet().draft.ids.push(...st.sel); else { S.active.entries.push(...st.sel.map(makeEntry)); save();
+    const r=S.routines.find(r=>r.id===S.active.routineId), fresh=r?st.sel.filter(id=>!r.ids.includes(id)):[];
+    if(fresh.length){ render(); dialog(`Also save the new exercises to the routine "${r.name}"? Cancel keeps them only in this workout.`,[['Save to Routine',()=>{ r.ids.push(...fresh); save(); toast('Added to routine'); }]]); return; } } render(); }
 
 function newExercise(){ return {id:null,name:'',category:'strength',muscle:'Chest',equipment:'Barbell',tracking:trackOf('WR'),cue:'',video:'',primary:[...ANAT.groups.Chest[0]],secondary:[...ANAT.groups.Chest[1]]}; }
 Screens.exerciseEditor = st => {
@@ -623,6 +626,8 @@ Screens.exerciseEditor = st => {
   return `${navbar({title:d.id?'Edit Exercise':'New Exercise',left:`<button class="navbtn" onclick="closeSheet()">Cancel</button>`,right:`<button class="navbtn bold" onclick="saveExercise()">Save</button>`})}
   <div class="content form" style="padding-top:12px">
   <div class="sechead">Name</div><div class="list"><div class="item"><input type="text" placeholder="Exercise name" value="${esc(d.name)}" oninput="topSheet().draft.name=this.value"></div></div>
+  <div class="sechead">Video</div><div class="list">${(()=>{ const v=st.removed?null:(st.url||VIDS[d.id]); return `${v?`<div class="item"><video src="${v}" controls muted playsinline style="width:100%;height:200px;object-fit:contain"></video></div>`:''}<label class="item" style="color:var(--brand);cursor:pointer">${v?'Replace video':'Add video'}<input type="file" accept="video/*" style="display:none" onchange="draftVideo(this)"></label>${v?`<div class="item" style="color:var(--red);cursor:pointer" onclick="draftRemoveVideo()">Remove video</div>`:''}`; })()}</div>
+  <div class="sechead">Description</div><div class="list"><div class="item"><textarea rows="3" placeholder="How to do it" oninput="topSheet().draft.cue=this.value" style="flex:1;border:0;background:none;color:var(--brand);font:inherit;font-size:16px;resize:vertical;outline:none">${esc(d.cue)}</textarea></div></div>
   <div class="sechead">Classification</div><div class="list">
     <div class="item"><div class="grow">Category</div>${sel('category',Object.entries(CATS).map(([k,c])=>[k,c.name]))}</div>
     ${usesMuscles(d.category)?`<div class="item"><div class="grow">Muscle group</div>${sel('muscle',MUSCLES.map(m=>[m,m]))}</div>`:''}
@@ -630,8 +635,6 @@ Screens.exerciseEditor = st => {
   <div class="sechead">What to log</div><div class="list">${tg('weight','Weight (kg)')}${tg('reps','Reps')}${tg('duration','Time')}${d.tracking.duration?`<div class="item"><div class="seg" style="margin:0;flex:1">${[['stopwatch','Stopwatch'],['fixed','Fixed time']].map(([k,l])=>`<button class="${timeMode(d)===k?'on':''}" onclick="topSheet().draft.tracking.timeMode='${k}';render()">${l}</button>`).join('')}</div></div>`:''}${tg('distance','Distance (km)')}</div>
   ${d.tracking.duration?`<div class="cap sec" style="margin:-14px 14px 20px">Stopwatch: start it when the set begins and stop it when you're done (e.g. a plank). Fixed time: type in how long it took (e.g. a 30-minute bike ride).</div>`:''}
   <div class="cap sec" style="margin:-14px 14px 20px">Any exercise can track weight — e.g. a weighted Cossack squat or a loaded Jefferson curl.</div>
-  <div class="sechead">Video</div><div class="list">${(()=>{ const v=st.removed?null:(st.url||VIDS[d.id]); return `${v?`<div class="item"><video src="${v}" controls muted playsinline style="width:100%;height:200px;object-fit:contain"></video></div>`:''}<label class="item" style="color:var(--brand);cursor:pointer">${v?'Replace video':'Add video'}<input type="file" accept="video/*" style="display:none" onchange="draftVideo(this)"></label>${v?`<div class="item" style="color:var(--red);cursor:pointer" onclick="draftRemoveVideo()">Remove video</div>`:''}`; })()}</div>
-  <div class="sechead">Description</div><div class="list"><div class="item"><textarea rows="3" placeholder="How to do it" oninput="topSheet().draft.cue=this.value" style="flex:1;border:0;background:none;color:var(--brand);font:inherit;font-size:16px;resize:vertical;outline:none">${esc(d.cue)}</textarea></div></div>
   ${d.id?`<div class="list"><div class="item" style="color:var(--red);justify-content:center;cursor:pointer" onclick="dialog('Delete this exercise?',[['Delete',()=>{const id=topSheet().draft.id;S.exercises=S.exercises.filter(x=>x.id!==id);S.routines.forEach(r=>r.ids=r.ids.filter(i=>i!==id));UI.sheets.pop();UI.stacks.exercises=[];save();render();},true]])">Delete Exercise</div></div>`:''}</div>`;
 };
 function draftVideo(input){ const f=input.files&&input.files[0]; if(!f) return; const st=topSheet(); if(st.url) URL.revokeObjectURL(st.url); st.file=f; st.url=URL.createObjectURL(f); st.removed=false; render(); }
@@ -677,9 +680,12 @@ function logCard(e,ei){
       ${t.duration&&timeMode(x)!=='stopwatch'?`<input class="num" inputmode="text" placeholder="${ph(p?.seconds,Fmt.clock,minutes?'min':'sec')}" value="${s.seconds!=null?Fmt.clock(s.seconds):''}" oninput="${path}.seconds=Fmt.parseDur(this.value,${minutes});save()">`:''}
       ${t.distance?`<input class="num" inputmode="decimal" placeholder="${p?.km!=null?Fmt.num(p.km):'km'}" value="${s.km??''}" oninput="setNum(${path},'km',this.value)">`:''}
       <button class="check ${s.done?'on':''}" onclick="toggleDone(${ei},${si})">${s.done?'✓':''}</button></div>
+      ${x&&x.category==='endurance'?`<div class="setgrid ${s.done?'done':''}" style="grid-template-columns:repeat(4,1fr);gap:6px">${ENDU.map(([k,ph,dec])=>`<input class="num" style="width:100%" inputmode="decimal" placeholder="${p?.[k]!=null?Fmt.num(p[k]):ph}" value="${s[k]??''}" oninput="setNum(${path},'${k}',this.value,${dec?'false':'true'})">`).join('')}</div>`:''}
       <div class="restrow ${s.rest?'':'off'}" onclick="openSheet('restPicker',{ei:${ei},si:${si},val:${s.rest||90}})"><span></span>${s.rest?'Rest '+restLabel(s.rest):'Add rest'}<span></span></div>`; }).join('')}
     <div class="row" style="gap:8px;margin-top:8px"><button class="btn tonal small" onclick="addSet(${ei})">＋ Add Set</button>${e.sets.length>1?`<button class="btn red small" style="width:50px" onclick="S.active.entries[${ei}].sets.pop();save();render()">−</button>`:''}</div></div>`;
 }
+const ENDU=[['rpm','RPM',0],['watt','Watt',0],['kcal','kcal',0],['kmh','km/h',1]];
+const hasVal=s=>s.weight!=null||s.reps!=null||s.seconds!=null||s.km!=null||ENDU.some(([k])=>s[k]!=null);
 function setNum(obj,key,val,int){ const v=parseFloat(String(val).replace(',','.')); obj[key]=isNaN(v)?null:(int?Math.round(v):v); save(); }
 function addSet(ei){ const e=S.active.entries[ei]; const last=e.sets[e.sets.length-1]; e.sets.push({id:uid(),weight:last?.weight??null,rest:last?.rest??null,done:false}); save(); render(); }
 function toggleWatch(ei,si){ const e=S.active.entries[ei], s=e.sets[si];
@@ -687,11 +693,11 @@ function toggleWatch(ei,si){ const e=S.active.entries[ei], s=e.sets[si];
   else { s.run=Date.now(); s.done=false; }
   save(); render(); }
 function toggleDone(ei,si){ const e=S.active.entries[ei], s=e.sets[si]; const p=prevEntry(e.exId,S.active.start)?.sets[si]; const t=ex(e.exId)?.tracking||trackOf('WR');
-  if(!s.done&&p){ if(t.weight&&s.weight==null) s.weight=p.weight??null; if(t.reps&&s.reps==null) s.reps=p.reps??null; if(t.duration&&s.seconds==null) s.seconds=p.seconds??null; if(t.distance&&s.km==null) s.km=p.km??null; }
-  const has=s.weight!=null||s.reps!=null||s.seconds!=null||s.km!=null; if(!s.done&&!has){toast('Enter a value first');return;} s.done=!s.done; if(s.done&&s.rest>0) startRest(s.rest,e.name); save(); render(); }
+  if(!s.done&&p){ if(t.weight&&s.weight==null) s.weight=p.weight??null; if(t.reps&&s.reps==null) s.reps=p.reps??null; if(t.duration&&s.seconds==null) s.seconds=p.seconds??null; if(t.distance&&s.km==null) s.km=p.km??null; if(ex(e.exId)?.category==='endurance') ENDU.forEach(([k])=>{ if(s[k]==null) s[k]=p[k]??null; }); }
+  const has=hasVal(s); if(!s.done&&!has){toast('Enter a value first');return;} s.done=!s.done; if(s.done&&s.rest>0) startRest(s.rest,e.name); save(); render(); }
 function finishAsk(){ document.activeElement?.blur(); dialog('Finish workout? Empty sets are discarded.',[['Finish & Save',finishWorkout]]); }
 function finishWorkout(){ const w=S.active; w.end=Date.now(); w.entries.forEach(e=>e.sets.forEach(x=>{ if(x.run){ x.seconds=Math.round((w.end-x.run)/1000); x.run=null; } }));  // demo: give instant test workouts a realistic length
-  w.entries=w.entries.map(e=>({...e,sets:e.sets.filter(s=>s.weight!=null||s.reps!=null||s.seconds!=null||s.km!=null)})).filter(e=>e.sets.length);
+  w.entries=w.entries.map(e=>({...e,sets:e.sets.filter(hasVal)})).filter(e=>e.sets.length);
   S.active=null; UI.rest=null; if(!w.entries.length){ UI.cover=false; save(); render(); toast('Nothing logged — workout discarded'); return; }
   S.sessions.unshift(w); S.sessions.sort((a,b)=>b.start-a.start); UI.summary=w.id; save(); render(); }
 
