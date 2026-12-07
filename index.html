@@ -160,7 +160,7 @@ const DE={"ui": {"Workout": "Training", "Exercises": "Übungen", "Profile": "Pro
 // ---------- language ----------
 const isDE=()=>{ try{ return S.profile.lang==='de'; }catch(e){ return false; } };
 const LOC=()=>isDE()?'de-CH':'en-GB';
-const DE_EXTRA={'Save to Routine':'In Routine speichern','Added to routine':'Zur Routine hinzugefügt','RPM':'U/min','Watt':'Watt','Exercise Videos':'Übungsvideos','How to do it':'So wird es gemacht','Remove this video?':'Dieses Video entfernen?','Edit duration':'Dauer bearbeiten','✎ Edit duration':'✎ Dauer bearbeiten','Hours':'Stunden','Minutes':'Minuten','Seconds':'Sekunden','Enter a duration':'Gib eine Dauer ein','The time for this set.':'Die Zeit für diesen Satz.','The workout timer carries on from this value.':'Der Trainingstimer läuft ab diesem Wert weiter.','The total duration of this workout.':'Die Gesamtdauer dieses Trainings.',"Save everything you've logged as a CSV file, e.g. to Files or iCloud Drive, and restore it later. Videos aren't included.":'Speichere alles Erfasste als CSV-Datei, z. B. in Dateien oder iCloud Drive, und stelle es später wieder her. Videos sind nicht enthalten.','Video added':'Video hinzugefügt','‹ Back':'‹ Zurück','‹ Close':'‹ Schliessen','‹ Workout':'‹ Training','‹ Profile':'‹ Profil','‹ History':'‹ Verlauf','Finish workout? Empty sets are discarded.':'Training beenden? Leere Sätze werden verworfen.',
+const DE_EXTRA={'✎ Edit workout':'✎ Training bearbeiten','Edit Workout':'Training bearbeiten','Workout saved':'Training gespeichert','Nothing logged':'Nichts erfasst','Remove this exercise from the workout?':'Diese Übung aus dem Training entfernen?','Remove':'Entfernen','Notes':'Notizen','Save to Routine':'In Routine speichern','Added to routine':'Zur Routine hinzugefügt','RPM':'U/min','Watt':'Watt','Exercise Videos':'Übungsvideos','How to do it':'So wird es gemacht','Remove this video?':'Dieses Video entfernen?','Edit duration':'Dauer bearbeiten','✎ Edit duration':'✎ Dauer bearbeiten','Hours':'Stunden','Minutes':'Minuten','Seconds':'Sekunden','Enter a duration':'Gib eine Dauer ein','The time for this set.':'Die Zeit für diesen Satz.','The workout timer carries on from this value.':'Der Trainingstimer läuft ab diesem Wert weiter.','The total duration of this workout.':'Die Gesamtdauer dieses Trainings.',"Save everything you've logged as a CSV file, e.g. to Files or iCloud Drive, and restore it later. Videos aren't included.":'Speichere alles Erfasste als CSV-Datei, z. B. in Dateien oder iCloud Drive, und stelle es später wieder her. Videos sind nicht enthalten.','Video added':'Video hinzugefügt','‹ Back':'‹ Zurück','‹ Close':'‹ Schliessen','‹ Workout':'‹ Training','‹ Profile':'‹ Profil','‹ History':'‹ Verlauf','Finish workout? Empty sets are discarded.':'Training beenden? Leere Sätze werden verworfen.',
   'Cancel this workout? Nothing from this session will be saved.':'Dieses Training abbrechen? Von dieser Einheit wird nichts gespeichert.',
   'Video added (this preview keeps it until you reload)':'Video hinzugefügt (bleibt in dieser Vorschau bis zum Neuladen)',
   'In the app this picks your own clip from Photos':'In der App wählst du hier ein Video aus Fotos','Give the routine a name':'Gib der Routine einen Namen',
@@ -518,7 +518,7 @@ Screens.profile = () => {
     <div class="row" style="gap:8px;margin-top:10px"><button class="btn small" onclick="exportBackup()">Export Backup</button>
     <label class="btn tonal small" style="cursor:pointer">Import Backup<input type="file" accept=".csv,text/csv,text/comma-separated-values,text/plain" style="display:none" onchange="importBackup(this)"></label></div></div>
   <div class="card"><div class="t3">Language</div><div class="seg" style="margin:0"><button class="${isDE()?'':'on'}" onclick="setLang('en')">English</button><button class="${isDE()?'on':''}" onclick="setLang('de')">Deutsch</button></div></div>
-  <div class="cap sec" style="text-align:center;margin:4px 0 24px">Version 07.12.2026 14:20</div>
+  <div class="cap sec" style="text-align:center;margin:4px 0 24px">Version 07.12.2026 15:05</div>
   </div>`;
 };
 function miniWeightChart(list){ const pts=[...list].reverse(); if(pts.length<2) return ''; const W=330,H=90; const vs=pts.map(p=>p.kg); let lo=Math.min(...vs)-.3, hi=Math.max(...vs)+.3; const d0=pts[0].date, d1=pts[pts.length-1].date;
@@ -568,7 +568,7 @@ Screens.summary = ({id,done}) => {
     ${done?`<div class="sub" style="color:var(--warm);font-weight:600">Workout complete</div>`:''}
     <div style="font-size:32px;font-weight:700">${esc(s.name)}</div><div class="sub sec" style="margin-bottom:12px">${Fmt.dateLong(s.start)}</div>
     <div class="tiles" style="margin-bottom:16px">${tile('Duration',Fmt.dur((s.end-s.start)/1000),'var(--brand)')}${tile('Exercises',s.entries.length,'var(--brand)')}${tile('Sets',t.sets,'var(--green)')}</div>
-    <button class="btn tonal small" style="margin-bottom:16px" onclick="editDuration({kind:'session',id:'${s.id}'})">✎ Edit duration</button>
+    <div class="row" style="gap:8px;margin-bottom:16px"><button class="btn tonal small" onclick="openSheet('sessionEditor',{draft:JSON.parse(JSON.stringify(S.sessions.find(w=>w.id==='${s.id}')))})">✎ Edit workout</button><button class="btn tonal small" onclick="editDuration({kind:'session',id:'${s.id}'})">✎ Edit duration</button></div>
     ${t.volume?eqCard('Total weight lifted',Fmt.kg(t.volume),equiv(t.volume,EQ_W),'var(--warm)'):''}
     ${t.distance?eqCard('Total distance',Fmt.km(t.distance),equiv(t.distance,EQ_D),'var(--purple)'):''}
     ${!t.volume&&!t.distance&&t.duration?eqCard('Total time',Fmt.clock(t.duration),['',`≈ ${Fmt.count(t.duration/210)} pop songs back to back`],'#63e6e2'):''}
@@ -700,6 +700,35 @@ function finishWorkout(){ const w=S.active; w.end=Date.now(); w.entries.forEach(
   w.entries=w.entries.map(e=>({...e,sets:e.sets.filter(hasVal)})).filter(e=>e.sets.length);
   S.active=null; UI.rest=null; if(!w.entries.length){ UI.cover=false; save(); render(); toast('Nothing logged — workout discarded'); return; }
   S.sessions.unshift(w); S.sessions.sort((a,b)=>b.start-a.start); UI.summary=w.id; save(); render(); }
+
+// ---------- edit finished workout ----------
+Screens.sessionEditor = st => {
+  const d=st.draft;
+  return `${navbar({title:'Edit Workout',left:`<button class="navbtn" onclick="closeSheet()">Cancel</button>`,right:`<button class="navbtn bold" onclick="saveSession()">Save</button>`})}
+  <div class="content form" style="padding-top:12px"><div class="sechead">Name</div><div class="list"><div class="item"><input type="text" value="${esc(d.name)}" oninput="topSheet().draft.name=this.value"></div></div>
+  ${d.entries.map((e,ei)=>{ const x=ex(e.exId); const t=x?x.tracking:trackOf('WRTD'); const endu=(x&&x.category==='endurance')||e.sets.some(s=>ENDU.some(([k])=>s[k]!=null)); const minutes=x?.category==='endurance';
+    const cols=['28px']; ['weight','reps','duration','distance'].forEach(k=>{ if(t[k]) cols.push('1fr'); }); const gt=`grid-template-columns:${cols.join(' ')};gap:6px`;
+    return `<div class="card"><div class="row" style="gap:10px"><div class="hd" style="flex:1">${esc(e.name)}</div><button class="navbtn" style="font-size:14px;color:var(--red)" onclick="dialog('Remove this exercise from the workout?',[['Remove',()=>{topSheet().draft.entries.splice(${ei},1);},true]])">Remove</button></div>
+    <textarea class="note" rows="1" placeholder="Notes" oninput="topSheet().draft.entries[${ei}].notes=this.value">${esc(e.notes)}</textarea>
+    <div class="setgrid" style="${gt}"><div class="h">SET</div>${t.weight?'<div class="h">KG</div>':''}${t.reps?'<div class="h">REPS</div>':''}${t.duration?'<div class="h">TIME</div>':''}${t.distance?'<div class="h">KM</div>':''}</div>
+    ${e.sets.map((s,si)=>{ const path=`topSheet().draft.entries[${ei}].sets[${si}]`;
+      return `<div class="setgrid" style="${gt}"><div style="text-align:center;font-weight:700;font-size:15px">${si+1}</div>
+      ${t.weight?`<input class="num" inputmode="decimal" placeholder="kg" value="${s.weight??''}" oninput="setNum(${path},'weight',this.value)">`:''}
+      ${t.reps?`<input class="num" inputmode="numeric" placeholder="reps" value="${s.reps??''}" oninput="setNum(${path},'reps',this.value,true)">`:''}
+      ${t.duration?`<input class="num" inputmode="text" placeholder="${minutes?'min':'sec'}" value="${s.seconds!=null?Fmt.clock(s.seconds):''}" oninput="${path}.seconds=Fmt.parseDur(this.value,${minutes})">`:''}
+      ${t.distance?`<input class="num" inputmode="decimal" placeholder="km" value="${s.km??''}" oninput="setNum(${path},'km',this.value)">`:''}</div>
+      ${endu?`<div class="setgrid" style="grid-template-columns:repeat(4,1fr);gap:6px">${ENDU.map(([k,ph,dec])=>`<input class="num" style="width:100%" inputmode="decimal" placeholder="${ph}" value="${s[k]??''}" oninput="setNum(${path},'${k}',this.value,${dec?'false':'true'})">`).join('')}</div>`:''}`; }).join('')}
+    <div class="row" style="gap:8px;margin-top:8px"><button class="btn tonal small" onclick="topSheet().draft.entries[${ei}].sets.push({id:uid(),done:true});render()">＋ Add Set</button>${e.sets.length>1?`<button class="btn red small" style="width:50px" onclick="topSheet().draft.entries[${ei}].sets.pop();render()">−</button>`:''}</div></div>`; }).join('')}
+  </div>`;
+};
+function saveSession(){
+  document.activeElement?.blur(); const st=topSheet(), d=st.draft;
+  d.entries=d.entries.map(e=>({...e,sets:e.sets.filter(hasVal)})).filter(e=>e.sets.length);
+  if(!d.entries.length){ toast('Nothing logged'); return; }
+  if(!d.name.trim()) d.name='Workout';
+  const i=S.sessions.findIndex(w=>w.id===d.id); if(i>=0) S.sessions[i]=d;
+  UI.sheets.pop(); save(); render(); toast('Workout saved');
+}
 
 // ---------- manual duration ----------
 function editDuration(target){
